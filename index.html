@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>📦 إدارة المنتجات</title>
+  <script src="https://unpkg.com/@zxing/library@latest"></script>
+  <style>
+    body { font-family: Tahoma; direction: rtl; text-align: center; }
+    input, button { padding: 8px; margin: 6px; }
+    video { width: 90%; max-width: 400px; margin: 10px auto; display: block; }
+  </style>
+</head>
+<body>
+  <h2>إضافة منتج جديد</h2>
+
+  <video id="preview"></video>
+  <p id="barcodeMsg">📷 وجه الكاميرا نحو الباركود...</p>
+
+  <input id="barcode" placeholder="الباركود" readonly><br>
+  <input id="name" placeholder="اسم المنتج"><br>
+  <input id="price" placeholder="السعر"><br>
+  <input id="qty" placeholder="الكمية"><br>
+  <input id="date" type="date"><br>
+
+  <button onclick="saveData()">💾 حفظ</button>
+
+  <p id="msg"></p>
+
+  <script>
+    // رابط Google Apps Script تبعك
+    const apiURL = "ضع_رابطك_هنا";
+
+    // تفعيل ماسح الباركود بالكاميرا
+    const codeReader = new ZXing.BrowserMultiFormatReader();
+    const videoElement = document.getElementById('preview');
+
+    codeReader.decodeFromVideoDevice(null, videoElement, (result, err) => {
+      if (result) {
+        document.getElementById("barcode").value = result.text;
+        document.getElementById("barcodeMsg").innerText = "✅ تم قراءة الباركود: " + result.text;
+      }
+    });
+
+    // حفظ البيانات في Google Sheets
+    async function saveData() {
+      const data = {
+        barcode: document.getElementById("barcode").value,
+        name: document.getElementById("name").value,
+        price: document.getElementById("price").value,
+        qty: document.getElementById("qty").value,
+        date: document.getElementById("date").value
+      };
+
+      try {
+        let res = await fetch(apiURL, {
+          method: "POST",
+          body: JSON.stringify(data),
+          headers: { "Content-Type": "application/json" }
+        });
+
+        let text = await res.text();
+        document.getElementById("msg").innerText = "✅ " + text;
+
+        // تفريغ الحقول بعد الحفظ
+        document.getElementById("name").value = "";
+        document.getElementById("price").value = "";
+        document.getElementById("qty").value = "";
+        document.getElementById("date").value = "";
+        document.getElementById("barcode").value = "";
+        document.getElementById("barcodeMsg").innerText = "📷 جاهز لمسح باركود جديد...";
+      } catch (err) {
+        document.getElementById("msg").innerText = "❌ خطأ: " + err;
+      }
+    }
+  </script>
+</body>
+</html>
